@@ -45,6 +45,43 @@ lists:
 | `abp_records`        | Downloads an ABP filter list, parses individual rules, and creates one record per rule with diff-based updates    |
 | `disconnect`         | Downloads source JSON files, transforms to ABP format via `disconnect_to_abp`, and uploads as a single attachment |
 | `disconnect_records` | Same as `disconnect` but creates one record per rule with diff-based updates                                      |
+| `webcompat_exceptions` | Downloads url-classifier-exceptions records, filters via `filter_webcompat_exceptions`, and uploads the result as a JSON attachment |
+
+### Webcompat exceptions transform options
+
+For `webcompat_exceptions`, `transform_options` accepts:
+
+- `filter_expression` *(required)*: string — only records whose `filter_expression` field equals this value are kept. Records lacking the field are excluded.
+
+```yaml
+- name: "webcompat-exceptions"
+  type: webcompat_exceptions
+  collection: "content-classifier-list-webcompat"
+  sources:
+    - key: "records"
+      url: "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/url-classifier-exceptions/records"
+  transform: "filter_webcompat_exceptions"
+  transform_options:
+    filter_expression: 'env.version|versionCompare("142.0a1") >= 0'
+```
+
+### Disconnect transform options
+
+For `disconnect` and `disconnect_records`, `transform_options` accepts:
+
+- `categories`: list of Disconnect category names to include. The listed categories are unioned. If omitted, all categories are included.
+- `intersect_categories`: list of Disconnect category names whose union is intersected with the `categories` union. Use this to restrict the result to domains that also belong to one of the intersected categories — e.g. `union(Advertising, Analytics, Social, Content) ∩ union(FingerprintingInvasive)`.
+
+```yaml
+transform_options:
+  categories:
+    - Advertising
+    - Analytics
+    - Social
+    - Content
+  intersect_categories:
+    - FingerprintingInvasive
+```
 
 ### Per-rule record types (`abp_records`, `disconnect_records`)
 

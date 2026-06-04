@@ -5,17 +5,8 @@ remote_settings:
   auto_approve: true
 
 lists:
-  #- name: "easylist"
-  #  type: abp_records
-  #  url: "https://easylist.to/easylist/easylist.txt"
-  #  collection: "content-classifier-list-easylist"
-  # - name: "easyprivacy"
-  #   type: abp_records
-  #   url: "https://easylist.to/easylist/easyprivacy.txt"
-  #   max_rules: 1
-  - name: "disconnect-tracking-protection"
-    type: disconnect_records
-    collection: "content-classifier-list-disconnect-tp"
+  - name: "trackers"
+    type: disconnect
     sources:
       - key: "blocklist"
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-blacklist.json"
@@ -27,3 +18,70 @@ lists:
         - Advertising
         - Analytics
         - Social
+
+  - name: "trackers-content"
+    type: disconnect
+    sources:
+      - key: "blocklist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-blacklist.json"
+      - key: "entitylist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
+    transform: "disconnect_to_abp"
+    transform_options:
+      categories:
+        - Content
+
+  - name: "social-trackers"
+    type: disconnect
+    sources:
+      - key: "blocklist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/master/social-tracking-protection-blacklist.json"
+      - key: "entitylist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
+    transform: "disconnect_to_abp"
+    transform_options:
+      categories:
+        - Facebook
+        - Twitter
+        - LinkedIn
+
+  - name: "fingerprinters"
+    type: disconnect
+    sources:
+      - key: "blocklist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-blacklist.json"
+      - key: "entitylist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
+    transform: "disconnect_to_abp"
+    transform_options:
+      categories:
+        - Advertising
+        - Analytics
+        - Social
+        - Content
+      intersect_categories:
+        - FingerprintingInvasive
+
+  - name: "email-trackers"
+    type: disconnect
+    sources:
+      - key: "blocklist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-blacklist.json"
+      - key: "entitylist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
+    transform: "disconnect_to_abp"
+    transform_options:
+      categories:
+        - Email
+
+  - name: "cryptominers"
+    type: disconnect
+    sources:
+      - key: "blocklist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-blacklist.json"
+      - key: "entitylist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
+    transform: "disconnect_to_abp"
+    transform_options:
+      categories:
+        - Cryptomining
