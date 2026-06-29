@@ -85,3 +85,25 @@ lists:
     transform_options:
       categories:
         - Cryptomining
+
+  - name: "major-exceptions"
+    type: webcompat_exceptions
+    sources:
+      - key: "records"
+        url: "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/url-classifier-exceptions/records"
+    transform: "filter_webcompat_exceptions"
+    transform_options:
+      filter_rule:
+        filter_expression: 'env.version|versionCompare("142.0a1") >= 0'
+        categories: baseline
+
+  - name: "minor-exceptions"
+    type: webcompat_exceptions
+    sources:
+      - key: "records"
+        url: "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/url-classifier-exceptions/records"
+    transform: "filter_webcompat_exceptions"
+    transform_options:
+      filter_rule:
+        filter_expression: 'env.version|versionCompare("142.0a1") >= 0'
+        categories: convenience

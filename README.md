@@ -45,16 +45,22 @@ lists:
 | `abp_records`        | Downloads an ABP filter list, parses individual rules, and creates one record per rule with diff-based updates    |
 | `disconnect`         | Downloads source JSON files, transforms to ABP format via `disconnect_to_abp`, and uploads as a single attachment |
 | `disconnect_records` | Same as `disconnect` but creates one record per rule with diff-based updates                                      |
-| `webcompat_exceptions` | Downloads url-classifier-exceptions records, filters via `filter_webcompat_exceptions`, and uploads the result as a JSON attachment |
+| `webcompat_exceptions` | Downloads url-classifier-exceptions records, filters via `filter_webcompat_exceptions`, and uploads the resulting ABP exception rules as a single attachment |
 
 ### Webcompat exceptions transform options
 
-For `webcompat_exceptions`, `transform_options` accepts:
+For `webcompat_exceptions`, `transform_options` accepts a single `filter_rule` block describing which source records to include:
 
-- `filter_expression` *(required)*: string — only records whose `filter_expression` field equals this value are kept. Records lacking the field are excluded.
+- `filter_rule.filter_expression` *(required)*: string — only records whose `filter_expression` field equals this value are kept. Records lacking the field are excluded.
+- `filter_rule.categories`: optional string or list of category tiers to include (`baseline`, `convenience`, or both). If omitted, entries from all tiers are kept.
+
+Each kept record is converted to an ABP exception rule:
+
+- `urlPattern` → host (stripping a leading `*.` subdomain wildcard) → `@@||host^`. Records whose `urlPattern` can't be reduced to a host (e.g. `<all_urls>`, `scheme://*/...`) are skipped.
+- `topLevelUrlPattern` (if present) → `$domain=top-host`, scoping the exemption to that top-level page.
 
 ```yaml
-- name: "webcompat-exceptions"
+- name: "webcompat-exceptions-baseline"
   type: webcompat_exceptions
   collection: "content-classifier-list-webcompat"
   sources:
@@ -62,7 +68,9 @@ For `webcompat_exceptions`, `transform_options` accepts:
       url: "https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/url-classifier-exceptions/records"
   transform: "filter_webcompat_exceptions"
   transform_options:
-    filter_expression: 'env.version|versionCompare("142.0a1") >= 0'
+    filter_rule:
+      filter_expression: 'env.version|versionCompare("142.0a1") >= 0'
+      categories: baseline
 ```
 
 ### Disconnect transform options

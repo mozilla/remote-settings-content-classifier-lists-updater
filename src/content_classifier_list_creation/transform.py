@@ -2,7 +2,31 @@
 
 import json
 import os
+import re
 from datetime import datetime, timezone
+
+# WebExtension match pattern: <scheme>://<host>/<path>
+# (see https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Match_patterns)
+_WEBEXT_MATCH_RE = re.compile(r"^[a-z*]+://([^/]+)(?:/.*)?$")
+
+
+def _webext_host(pattern):
+    """Extract the host from a WebExtension match pattern.
+
+    Strips a leading "*." subdomain wildcard. Returns None if the pattern is
+    "<all_urls>", uses "*" as the host, or otherwise doesn't host-anchor.
+    """
+    if not pattern or pattern == "<all_urls>":
+        return None
+    m = _WEBEXT_MATCH_RE.match(pattern)
+    if not m:
+        return None
+    host = m.group(1)
+    if host == "*":
+        return None
+    if host.startswith("*."):
+        host = host[2:]
+    return host
 
 
 def get_transform(name):
@@ -119,29 +143,47 @@ def disconnect_to_abp(sources, output_dir, options=None):
 
 
 def filter_webcompat_exceptions(sources, output_dir, options=None):
-    """Filter a url-classifier-exceptions Remote Settings response.
+    """Filter url-classifier-exceptions records and emit ABP exception rules.
 
-    Reads the JSON returned by /buckets/main/collections/url-classifier-exceptions/records
-    (a {"data": [...]} envelope), keeps only entries whose "filter_expression"
-    field equals the configured value, and writes the result as JSON.
+    Reads the JSON returned by
+    /buckets/main/collections/url-classifier-exceptions/records (a
+    {"data": [...]} envelope), keeps entries matching the configured
+    filter_rule, and converts each kept entry's "urlPattern" into an ABP
+    exception rule of the form "@@||host^". If the entry has a
+    "topLevelUrlPattern", the exception is scoped to that top-level host via
+    "$domain=top-host" so the exemption only applies under that page.
+
+    Records whose urlPattern can't be reduced to a usable host (e.g.
+    "<all_urls>", scheme://*/...) are skipped.
 
     Args:
         sources: dict mapping key -> local file path.
             "records": path to the records JSON file.
         output_dir: directory to write the output file.
         options: dict with:
-            "filter_expression": required string — keep records whose
-                filter_expression field equals this exactly. Records lacking
-                the field are excluded.
+            "filter_rule": required dict describing which source records to
+                include. Recognized keys:
+                  - "filter_expression" (required str): keep records whose
+                    filter_expression field equals this exactly. Records
+                    lacking the field are excluded.
+                  - "categories" (optional str or list of str): keep only
+                    records whose category field is in this list. If
+                    omitted, entries from all tiers are included.
 
     Returns:
-        Path to the produced JSON file.
+        Path to the produced ABP-format text file.
     """
     options = options or {}
-    filter_expression = options.get("filter_expression")
+    filter_rule = options.get("filter_rule")
+    if not filter_rule:
+        raise ValueError(
+            "filter_webcompat_exceptions: missing 'filter_rule' option"
+        )
+
+    filter_expression = filter_rule.get("filter_expression")
     if not filter_expression:
         raise ValueError(
-            "filter_webcompat_exceptions: missing 'filter_expression' option"
+            "filter_webcompat_exceptions: 'filter_rule.filter_expression' is required"
         )
 
     if "records" not in sources:
@@ -149,17 +191,65 @@ def filter_webcompat_exceptions(sources, output_dir, options=None):
             "filter_webcompat_exceptions: missing required source 'records'"
         )
 
+    allowed_categories = filter_rule.get("categories")
+    if isinstance(allowed_categories, str):
+        allowed_categories = [allowed_categories]
+
     with open(sources["records"]) as f:
         payload = json.load(f)
 
     records = payload.get("data", [])
-    filtered = [r for r in records if r.get("filter_expression") == filter_expression]
+    filtered = []
+    for r in records:
+        if r.get("filter_expression") != filter_expression:
+            continue
+        if allowed_categories and r.get("category") not in allowed_categories:
+            continue
+        filtered.append(r)
 
-    output_path = os.path.join(output_dir, "webcompat-exceptions.json")
+    rules = []
+    seen = set()
+    skipped = 0
+    global_count = 0
+    per_site_count = 0
+    for r in filtered:
+        host = _webext_host(r.get("urlPattern"))
+        if not host:
+            skipped += 1
+            continue
+        rule = f"@@||{host}^"
+        top_level = r.get("topLevelUrlPattern")
+        top_host = _webext_host(top_level) if top_level else None
+        if top_host:
+            rule += f"$domain={top_host}"
+        if rule in seen:
+            continue
+        seen.add(rule)
+        rules.append(rule)
+        if top_host:
+            per_site_count += 1
+        else:
+            global_count += 1
+
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    output_path = os.path.join(output_dir, "webcompat-exceptions.txt")
     with open(output_path, "w") as f:
-        json.dump({"data": filtered}, f, indent=2)
+        f.write("[Adblock Plus 2.0]\n")
+        f.write("! Title: Webcompat URL Classifier Exceptions\n")
+        f.write(f"! Last modified: {now}\n")
+        f.write("\n")
+        f.write("! --- Exception rules ---\n")
+        for rule in rules:
+            f.write(rule + "\n")
 
-    print(f"  Filter kept {len(filtered)} of {len(records)} records")
+    summary = (
+        f"  Filter kept {len(filtered)} of {len(records)} records; "
+        f"generated {len(rules)} exception rules "
+        f"({global_count} global, {per_site_count} per-site)"
+    )
+    if skipped:
+        summary += f"; {skipped} skipped (unparseable urlPattern)"
+    print(summary)
     return output_path
 
 
