@@ -43,7 +43,7 @@ lists:
 | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `abp`                | Downloads an ABP filter list and uploads it as a single attachment to one record                                  |
 | `abp_records`        | Downloads an ABP filter list, parses individual rules, and creates one record per rule with diff-based updates    |
-| `disconnect`         | Downloads source JSON files, transforms to ABP format via `disconnect_to_abp`, and uploads as a single attachment |
+| `disconnect`         | Downloads source JSON files, transforms to ABP format via `disconnect_to_abp`, and uploads as a single attachment. The `entitylist` source is optional, so lists that ship only a blocklist (e.g. harmful-addon-protection) use this type too |
 | `disconnect_records` | Same as `disconnect` but creates one record per rule with diff-based updates                                      |
 | `webcompat_exceptions` | Downloads url-classifier-exceptions records, filters via `filter_webcompat_exceptions`, and uploads the resulting ABP exception rules as a single attachment |
 
@@ -79,6 +79,7 @@ For `disconnect` and `disconnect_records`, `transform_options` accepts:
 
 - `categories`: list of Disconnect category names to include. The listed categories are unioned. If omitted, all categories are included.
 - `intersect_categories`: list of Disconnect category names whose union is intersected with the `categories` union. Use this to restrict the result to domains that also belong to one of the intersected categories — e.g. `union(Advertising, Analytics, Social, Content) ∩ union(FingerprintingInvasive)`.
+- `title`: ABP header title for the generated list (default `Disconnect Tracking Protection`). The uploaded attachment's filename is derived from a slug of this title.
 
 ```yaml
 transform_options:
@@ -89,6 +90,21 @@ transform_options:
     - Content
   intersect_categories:
     - FingerprintingInvasive
+```
+
+The `entitylist` source is optional. Lists that share the Disconnect JSON shape but ship only a blocklist (e.g. harmful-addon-protection) omit it; each domain then becomes a plain `||domain^` rule with no same-entity exclusions:
+
+```yaml
+- name: "harmful-addon"
+  type: disconnect
+  sources:
+    - key: "blocklist"
+      url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/harmful-addon-protection-blacklist.json"
+  transform: "disconnect_to_abp"
+  transform_options:
+    categories:
+      - HarmfulAddonDomain
+    title: "Harmful Addon Protection"
 ```
 
 ### Per-rule record types (`abp_records`, `disconnect_records`)
@@ -114,6 +130,6 @@ src/content_classifier_list_creation/
   rs.py                # Remote Settings API wrapper (kinto_http)
   abp_parser.py        # ABP filter list parser and deterministic ID generation
   diff.py              # Diff logic for per-rule records
-  transform.py         # Transform functions (disconnect_to_abp)
+  transform.py         # Transform functions (disconnect_to_abp, filter_webcompat_exceptions)
   utils.py             # Utilities (file download)
 ```

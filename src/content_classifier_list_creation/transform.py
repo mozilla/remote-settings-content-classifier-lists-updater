@@ -58,12 +58,18 @@ def _extract_domains(categories_data, allowed_categories):
 
 
 def disconnect_to_abp(sources, output_dir, options=None):
-    """Convert Disconnect blocklist + entitylist JSON to AdBlock Plus format.
+    """Convert a Disconnect-format blocklist JSON to AdBlock Plus format.
+
+    Handles both the Disconnect tracking lists (blocklist + entitylist) and
+    other lists sharing the same nested shape that ship only a blocklist (e.g.
+    harmful-addon-protection). The entitylist is optional: when present,
+    same-entity property domains are folded into "$domain=~prop" exclusions on
+    the blocking rule; when absent, each domain becomes a plain "||domain^" rule.
 
     Args:
         sources: dict mapping key -> local file path.
-            "blocklist": path to block list file
-            "entitylist": path to entity list file
+            "blocklist": path to block list file (required).
+            "entitylist": path to entity list file (optional).
         output_dir: directory to write the output file.
         options: dict with optional keys:
             "categories": list of category names to include (e.g. ["Advertising", "Analytics"]).
@@ -71,20 +77,19 @@ def disconnect_to_abp(sources, output_dir, options=None):
             "intersect_categories": list of category names whose union is intersected with the
                 main "categories" union. Use this to express e.g. union(Advertising, Analytics,
                 Social, Content) ∩ union(FingerprintingInvasive).
+            "title": ABP header title (default "Disconnect Tracking Protection"). The output
+                filename is derived from a slug of this title.
 
     Returns:
         Path to the produced ABP-format text file.
     """
     options = options or {}
 
-    for key in ("blocklist", "entitylist"):
-        if key not in sources:
-            raise ValueError(f"disconnect_to_abp: missing required source '{key}'")
+    if "blocklist" not in sources:
+        raise ValueError("disconnect_to_abp: missing required source 'blocklist'")
 
     with open(sources["blocklist"]) as f:
         blacklist = json.load(f)
-    with open(sources["entitylist"]) as f:
-        entitylist = json.load(f)
 
     categories = blacklist.get("categories", {})
     allowed_categories = options.get("categories")
@@ -101,17 +106,22 @@ def disconnect_to_abp(sources, output_dir, options=None):
 
     # Build a mapping from resource domain -> set of same-entity property
     # domains, so we can fold entity exceptions into domain-restricted
-    # blocking rules instead of emitting separate exception rules.
+    # blocking rules instead of emitting separate exception rules. The
+    # entitylist is optional; lists without one (e.g. harmful-addon) simply
+    # produce plain "||domain^" rules.
     resource_to_properties = {}
-    entities = entitylist.get("entities", {})
-    for entity_name, entity_data in entities.items():
-        properties = entity_data.get("properties", [])
-        resources = entity_data.get("resources", [])
-        if properties and resources:
-            for resource in resources:
-                if resource not in resource_to_properties:
-                    resource_to_properties[resource] = set()
-                resource_to_properties[resource].update(properties)
+    if "entitylist" in sources:
+        with open(sources["entitylist"]) as f:
+            entitylist = json.load(f)
+        entities = entitylist.get("entities", {})
+        for entity_name, entity_data in entities.items():
+            properties = entity_data.get("properties", [])
+            resources = entity_data.get("resources", [])
+            if properties and resources:
+                for resource in resources:
+                    if resource not in resource_to_properties:
+                        resource_to_properties[resource] = set()
+                    resource_to_properties[resource].update(properties)
 
     # Generate blocking rules. For domains that have entity data, use
     # $domain=~prop1|~prop2 to exclude same-entity pages directly,
@@ -125,13 +135,16 @@ def disconnect_to_abp(sources, output_dir, options=None):
         else:
             blocking_rules.append(f"||{domain}^")
 
-    # Write ABP-format output
+    # Write ABP-format output. The filename doubles as the uploaded
+    # attachment's name, so derive it from the title.
+    title = options.get("title", "Disconnect Tracking Protection")
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "list"
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    output_path = os.path.join(output_dir, "disconnect-tracking-protection.txt")
+    output_path = os.path.join(output_dir, f"{slug}.txt")
 
     with open(output_path, "w") as f:
         f.write("[Adblock Plus 2.0]\n")
-        f.write("! Title: Disconnect Tracking Protection\n")
+        f.write(f"! Title: {title}\n")
         f.write(f"! Last modified: {now}\n")
         f.write("\n")
         f.write("! --- Blocking rules ---\n")

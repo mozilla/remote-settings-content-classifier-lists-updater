@@ -86,6 +86,17 @@ lists:
       categories:
         - Cryptomining
 
+  - name: "harmful-addon"
+    type: disconnect
+    sources:
+      - key: "blocklist"
+        url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/harmful-addon-protection-blacklist.json"
+    transform: "disconnect_to_abp"
+    transform_options:
+      categories:
+        - HarmfulAddonDomain
+      title: "Harmful Addon Protection"
+
   - name: "major-exceptions"
     type: webcompat_exceptions
     sources:
