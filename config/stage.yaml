@@ -11,7 +11,7 @@ lists:
   #   type: abp
   #   url: "https://easylist.to/easylist/easyprivacy.txt"
 
-  - name: "trackers"
+  - name: "disconnect-tracker-base"
     type: disconnect
     sources:
       - key: "blocklist"
@@ -25,7 +25,7 @@ lists:
         - Analytics
         - Social
 
-  - name: "trackers-content"
+  - name: "disconnect-tracker-content"
     type: disconnect
     sources:
       - key: "blocklist"
@@ -37,7 +37,7 @@ lists:
       categories:
         - Content
 
-  - name: "social-trackers"
+  - name: "mozilla-social"
     type: disconnect
     sources:
       - key: "blocklist"
@@ -51,7 +51,7 @@ lists:
         - Twitter
         - LinkedIn
 
-  - name: "fingerprinters"
+  - name: "disconnect-fingerprinters-base"
     type: disconnect
     sources:
       - key: "blocklist"
@@ -68,7 +68,7 @@ lists:
       intersect_categories:
         - FingerprintingInvasive
 
-  - name: "email-trackers"
+  - name: "disconnect-email-base"
     type: disconnect
     sources:
       - key: "blocklist"
@@ -80,7 +80,7 @@ lists:
       categories:
         - Email
 
-  - name: "cryptominers"
+  - name: "disconnect-cryptominer-base"
     type: disconnect
     sources:
       - key: "blocklist"
@@ -92,7 +92,7 @@ lists:
       categories:
         - Cryptomining
 
-  - name: "harmful-addon"
+  - name: "mozilla-harmful-addon"
     type: disconnect
     sources:
       - key: "blocklist"
@@ -103,7 +103,7 @@ lists:
         - HarmfulAddonDomain
       title: "Harmful Addon Protection"
 
-  - name: "major-exceptions"
+  - name: "mozilla-major-exceptions"
     type: webcompat_exceptions
     sources:
       - key: "records"
@@ -114,7 +114,7 @@ lists:
         filter_expression: 'env.version|versionCompare("142.0a1") >= 0'
         categories: baseline
 
-  - name: "minor-exceptions"
+  - name: "mozilla-minor-exceptions"
     type: webcompat_exceptions
     sources:
       - key: "records"
