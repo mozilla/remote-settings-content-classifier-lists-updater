@@ -5,6 +5,14 @@ remote_settings:
   auto_approve: true
 
 lists:
+  - name: "easylist"
+    type: abp
+    url: "https://easylist.to/easylist/easylist.txt"
+
+  - name: "easyprivacy"
+    type: abp
+    url: "https://easylist.to/easylist/easyprivacy.txt"
+
   - name: "disconnect-tracker-base"
     type: disconnect
     sources:
