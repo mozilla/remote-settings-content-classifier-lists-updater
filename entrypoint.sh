@@ -33,5 +33,5 @@ case "$ENVIRONMENT" in
 esac
 
 # Execute the command
-cc-list-creation --config "config/${ENVIRONMENT}.yaml" \
+rs-cc-lists-updater --config "config/${ENVIRONMENT}.yaml" \
     --auth-token "$AUTHORIZATION" ${DRY_RUN:+--dry-run}

@@ -1,6 +1,6 @@
 [project]
 dynamic = ["version", "dependencies", "readme"]
-name = "content-classifier-list-creation"
+name = "remote-settings-content-classifier-lists-updater"
 description = "This is a script to deploy lists for the Content Classifier."
 license = {file = "LICENSE"}
 maintainers = [
@@ -12,7 +12,7 @@ requires = ["setuptools >= 59.0.1"]
 build-backend = "setuptools.build_meta"
 
 [project.scripts]
-cc-list-creation = "content_classifier_list_creation.__main__:main"
+rs-cc-lists-updater = "rs_cc_lists_updater.__main__:main"
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.in"] }

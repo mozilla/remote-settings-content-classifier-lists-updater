@@ -1,11 +1,11 @@
-# content-classifier-list-creation
+# remote-settings-content-classifier-lists-updater
 
 A CLI tool to deploy filter lists to Mozilla Remote Settings for the Content Classifier.
 
 ## Usage
 
 ```bash
-cc-list-creation -c config/dev.yaml -t <auth-token>
+rs-cc-lists-updater -c config/dev.yaml -t <auth-token>
 ```
 
 ### Options
@@ -39,19 +39,19 @@ lists:
 
 ### List types
 
-| Type                 | Description                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `abp`                | Downloads an ABP filter list and uploads it as a single attachment to one record                                  |
-| `abp_records`        | Downloads an ABP filter list, parses individual rules, and creates one record per rule with diff-based updates    |
-| `disconnect`         | Downloads source JSON files, transforms to ABP format via `disconnect_to_abp`, and uploads as a single attachment. The `entitylist` source is optional, so lists that ship only a blocklist (e.g. harmful-addon-protection) use this type too |
-| `disconnect_records` | Same as `disconnect` but creates one record per rule with diff-based updates                                      |
-| `webcompat_exceptions` | Downloads url-classifier-exceptions records, filters via `filter_webcompat_exceptions`, and uploads the resulting ABP exception rules as a single attachment |
+| Type                   | Description                                                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `abp`                  | Downloads an ABP filter list and uploads it as a single attachment to one record                                                                                                                                                              |
+| `abp_records`          | Downloads an ABP filter list, parses individual rules, and creates one record per rule with diff-based updates                                                                                                                                |
+| `disconnect`           | Downloads source JSON files, transforms to ABP format via `disconnect_to_abp`, and uploads as a single attachment. The `entitylist` source is optional, so lists that ship only a blocklist (e.g. harmful-addon-protection) use this type too |
+| `disconnect_records`   | Same as `disconnect` but creates one record per rule with diff-based updates                                                                                                                                                                  |
+| `webcompat_exceptions` | Downloads url-classifier-exceptions records, filters via `filter_webcompat_exceptions`, and uploads the resulting ABP exception rules as a single attachment                                                                                  |
 
 ### Webcompat exceptions transform options
 
 For `webcompat_exceptions`, `transform_options` accepts a single `filter_rule` block describing which source records to include:
 
-- `filter_rule.filter_expression` *(required)*: string — only records whose `filter_expression` field equals this value are kept. Records lacking the field are excluded.
+- `filter_rule.filter_expression` _(required)_: string — only records whose `filter_expression` field equals this value are kept. Records lacking the field are excluded.
 - `filter_rule.categories`: optional string or list of category tiers to include (`baseline`, `convenience`, or both). If omitted, entries from all tiers are kept.
 
 Each kept record is converted to an ABP exception rule:
@@ -123,7 +123,7 @@ config/
   dev.yaml            # Dev environment config
   stage.yaml          # Stage environment config
   prod.yaml           # Production environment config
-src/content_classifier_list_creation/
+src/rs_cc_lists_updater/
   __main__.py          # CLI entry point
   config.py            # YAML config loading and validation
   processors.py        # Processors for each list type
