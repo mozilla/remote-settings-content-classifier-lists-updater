@@ -7,13 +7,9 @@ from kinto_http import BearerTokenAuth, Client
 
 def create_client(server_url, auth_token, bucket, collection):
     """Create a kinto_http Client for the given Remote Settings collection."""
-    if auth_token.startswith("Bearer "):
-        auth = auth_token
-    else:
-        auth = BearerTokenAuth(auth_token)
     return Client(
         server_url=server_url,
-        auth=auth,
+        auth=auth_token,
         bucket=bucket,
         collection=collection,
     )

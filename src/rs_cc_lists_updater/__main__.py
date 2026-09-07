@@ -31,8 +31,8 @@ def main():
     parser.add_argument(
         "-t",
         "--auth-token",
-        default=os.environ.get("REMOTE_SETTINGS_TOKEN"),
-        help="Bearer auth token (default: REMOTE_SETTINGS_TOKEN env var)",
+        default=os.environ.get("AUTHORIZATION"),
+        help="Bearer auth token (default: AUTHORIZATION env var)",
     )
     parser.add_argument(
         "--dry-run",
@@ -51,11 +51,11 @@ def main():
 
     if not args.auth_token and not args.dry_run and args.clear is None:
         parser.error(
-            "Auth token required. Use --auth-token or set REMOTE_SETTINGS_TOKEN env var."
+            "Auth token required. Use --auth-token or set AUTHORIZATION env var."
         )
     if args.clear is not None and not args.auth_token:
         parser.error(
-            "Auth token required for --clear. Use --auth-token or set REMOTE_SETTINGS_TOKEN env var."
+            "Auth token required for --clear. Use --auth-token or set AUTHORIZATION env var."
         )
 
     try:
@@ -80,8 +80,12 @@ def main():
     # Build clients per collection
     clients = {}
     if not args.dry_run:
-        for col in collections:
-            clients[col] = create_client(server_url, args.auth_token, bucket, col)
+        try:
+            for col in collections:
+                clients[col] = create_client(server_url, args.auth_token, bucket, col)
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
 
     if args.clear is not None:
         clear_limit = args.clear if args.clear > 0 else None

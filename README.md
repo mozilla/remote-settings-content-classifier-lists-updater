@@ -10,13 +10,13 @@ rs-cc-lists-updater -c config/dev.yaml -t <auth-token>
 
 ### Options
 
-| Flag                 | Description                                                |
-| -------------------- | ---------------------------------------------------------- |
-| `-c`, `--config`     | Path to YAML config file (default: `config.yaml`)          |
-| `-t`, `--auth-token` | Bearer auth token (or set `REMOTE_SETTINGS_TOKEN` env var) |
-| `--dry-run`          | Print what would be done without making any requests       |
-| `--clear`            | Delete all records from the collection(s) and exit         |
-| `--clear N`          | Delete at most N records from the collection(s) and exit   |
+| Flag                 | Description                                              |
+| -------------------- | -------------------------------------------------------- |
+| `-c`, `--config`     | Path to YAML config file (default: `config.yaml`)        |
+| `-t`, `--auth-token` | Bearer auth token (or set `AUTHORIZATION` env var)       |
+| `--dry-run`          | Print what would be done without making any requests     |
+| `--clear`            | Delete all records from the collection(s) and exit       |
+| `--clear N`          | Delete at most N records from the collection(s) and exit |
 
 ## Configuration
 
@@ -24,7 +24,7 @@ Config files live in `config/` (dev, stage, prod). Each defines a Remote Setting
 
 ```yaml
 remote_settings:
-  server_url: "https://remote-settings-dev.allizom.org/v1"
+  server_url: "https://remote-settings-dev.allizom.org/v1" # overridden by the SERVER env var
   bucket: "main-workspace"
   collection: "content-classifier-lists" # default collection (optional if per-list)
   auto_approve: true # auto-approve changes (default: false)

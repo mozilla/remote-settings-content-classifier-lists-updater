@@ -1,5 +1,7 @@
 """YAML config loading and validation."""
 
+import os
+
 import yaml
 
 from .transform import get_transform
@@ -13,9 +15,17 @@ def load_config(path):
     rs = config.get("remote_settings")
     if not rs:
         raise ValueError("Config missing 'remote_settings' section")
-    for key in ("server_url", "bucket"):
-        if not rs.get(key):
-            raise ValueError(f"Config missing 'remote_settings.{key}'")
+
+    # The SERVER env var overrides the server URL from the config file.
+    server_url = os.environ.get("SERVER") or rs.get("server_url")
+    if not server_url:
+        raise ValueError(
+            "Config missing 'remote_settings.server_url' and no SERVER env var set"
+        )
+    rs["server_url"] = server_url
+
+    if not rs.get("bucket"):
+        raise ValueError("Config missing 'remote_settings.bucket'")
 
     default_collection = rs.get("collection")
 
