@@ -7,9 +7,15 @@ maintainers = [
   {name = "Tim Huang", email = "tihuang@mozilla.com"}
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
 [build-system]
 requires = ["setuptools >= 59.0.1"]
 build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [project.scripts]
 rs-cc-lists-updater = "rs_cc_lists_updater.__main__:main"

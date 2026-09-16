@@ -13,20 +13,22 @@ _WEBEXT_MATCH_RE = re.compile(r"^[a-z*]+://([^/]+)(?:/.*)?$")
 def _webext_host(pattern):
     """Extract the host from a WebExtension match pattern.
 
-    Strips a leading "*." subdomain wildcard. Returns None if the pattern is
-    "<all_urls>", uses "*" as the host, or otherwise doesn't host-anchor.
+    Returns (host, include_subdomains), where include_subdomains is True when
+    the pattern carries a leading "*." subdomain wildcard. Returns None if the
+    pattern is "<all_urls>", uses "*" as the host, or otherwise doesn't
+    host-anchor.
     """
     if not pattern or pattern == "<all_urls>":
         return None
     m = _WEBEXT_MATCH_RE.match(pattern)
     if not m:
         return None
-    host = m.group(1)
+    host = m.group(1).lower()
     if host == "*":
         return None
     if host.startswith("*."):
-        host = host[2:]
-    return host
+        return host[2:], True
+    return host, False
 
 
 def get_transform(name):
@@ -161,10 +163,16 @@ def filter_webcompat_exceptions(sources, output_dir, options=None):
     Reads the JSON returned by
     /buckets/main/collections/url-classifier-exceptions/records (a
     {"data": [...]} envelope), keeps entries matching the configured
-    filter_rule, and converts each kept entry's "urlPattern" into an ABP
-    exception rule of the form "@@||host^". If the entry has a
-    "topLevelUrlPattern", the exception is scoped to that top-level host via
-    "$domain=top-host" so the exemption only applies under that page.
+    filter_rule, and converts each kept entry's "urlPattern" into ABP
+    exception rules:
+
+      - "*://*.host/*" (host and all subdomains) -> "@@||host^"
+      - "*://host/*"   (that exact host only)    -> "@@|https://host^" and
+                                                    "@@|http://host^"
+
+    If the entry has a "topLevelUrlPattern", the rules are scoped with
+    "$domain=<top-host>" (leading "*." stripped, since "$domain=" already
+    covers subdomains) so the exemption only applies under that page.
 
     Records whose urlPattern can't be reduced to a usable host (e.g.
     "<all_urls>", scheme://*/...) are skipped.
@@ -226,23 +234,37 @@ def filter_webcompat_exceptions(sources, output_dir, options=None):
     global_count = 0
     per_site_count = 0
     for r in filtered:
-        host = _webext_host(r.get("urlPattern"))
-        if not host:
+        parsed = _webext_host(r.get("urlPattern"))
+        if not parsed:
             skipped += 1
             continue
-        rule = f"@@||{host}^"
-        top_level = r.get("topLevelUrlPattern")
-        top_host = _webext_host(top_level) if top_level else None
-        if top_host:
-            rule += f"$domain={top_host}"
-        if rule in seen:
-            continue
-        seen.add(rule)
-        rules.append(rule)
-        if top_host:
-            per_site_count += 1
+        host, include_subdomains = parsed
+
+        # "*://*.host/*" covers host and all subdomains, which is exactly
+        # what a hostname-anchored "||host^" rule matches. A plain host is
+        # exact in WebExtension patterns, so it becomes left-anchored rules
+        # that only match that host, one per scheme covered by "*://".
+        if include_subdomains:
+            patterns = [f"@@||{host}^"]
         else:
-            global_count += 1
+            patterns = [f"@@|https://{host}^", f"@@|http://{host}^"]
+
+        # "$domain=host" matches host and its subdomains, so the top-level
+        # pattern's host is used as-is (leading "*." already stripped).
+        top_level = r.get("topLevelUrlPattern")
+        top_parsed = _webext_host(top_level) if top_level else None
+        suffix = f"$domain={top_parsed[0]}" if top_parsed else ""
+
+        for pattern in patterns:
+            rule = pattern + suffix
+            if rule in seen:
+                continue
+            seen.add(rule)
+            rules.append(rule)
+            if suffix:
+                per_site_count += 1
+            else:
+                global_count += 1
 
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     output_path = os.path.join(output_dir, "webcompat-exceptions.txt")

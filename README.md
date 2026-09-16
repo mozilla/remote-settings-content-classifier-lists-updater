@@ -54,10 +54,12 @@ For `webcompat_exceptions`, `transform_options` accepts a single `filter_rule` b
 - `filter_rule.filter_expression` _(required)_: string — only records whose `filter_expression` field equals this value are kept. Records lacking the field are excluded.
 - `filter_rule.categories`: optional string or list of category tiers to include (`baseline`, `convenience`, or both). If omitted, entries from all tiers are kept.
 
-Each kept record is converted to an ABP exception rule:
+Each kept record is converted to ABP exception rules:
 
-- `urlPattern` → host (stripping a leading `*.` subdomain wildcard) → `@@||host^`. Records whose `urlPattern` can't be reduced to a host (e.g. `<all_urls>`, `scheme://*/...`) are skipped.
-- `topLevelUrlPattern` (if present) → `$domain=top-host`, scoping the exemption to that top-level page.
+- `urlPattern` with a `*.` subdomain wildcard (`*://*.host/*`) → `@@||host^`, which matches the host and all of its subdomains, exactly like the source pattern.
+- `urlPattern` with a plain host (`*://host/*`) matches only that host, so it becomes the left-anchored rules `@@|https://host^` and `@@|http://host^` rather than widening to subdomains.
+- Records whose `urlPattern` can't be reduced to a host (e.g. `<all_urls>`, `scheme://*/...`) are skipped.
+- `topLevelUrlPattern` (if present) → `$domain=top-host` (leading `*.` stripped, since `$domain=` already covers subdomains), scoping the exemption to that top-level page.
 
 ```yaml
 - name: "webcompat-exceptions-baseline"
