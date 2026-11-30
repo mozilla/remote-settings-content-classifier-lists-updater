@@ -5,6 +5,8 @@ import os
 import re
 from datetime import datetime, timezone
 
+from publicsuffixlist import PublicSuffixList
+
 # WebExtension match pattern: <scheme>://<host>/<path>
 # (see https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Match_patterns)
 _WEBEXT_MATCH_RE = re.compile(r"^[a-z*]+://([^/]+)(?:/.*)?$")
@@ -127,10 +129,17 @@ def disconnect_to_abp(sources, output_dir, options=None):
 
     # Generate blocking rules. For domains that have entity data, use
     # $domain=~prop1|~prop2 to exclude same-entity pages directly,
-    # avoiding the need for separate exception rules.
+    # avoiding the need for separate exception rules. Firefox's legacy
+    # classifier matches resources against the request's base domain, so a
+    # blocklisted subdomain like images-na.ssl-images-amazon.com is covered by
+    # ssl-images-amazon.com while hosts under a public suffix like
+    # cloudfront.net are not.
+    psl = PublicSuffixList()
     blocking_rules = []
     for domain in sorted(blocking_domains):
-        props = resource_to_properties.get(domain)
+        props = resource_to_properties.get(domain, set()) | resource_to_properties.get(
+            psl.privatesuffix(domain), set()
+        )
         if props:
             exclusions = "|".join(f"~{p}" for p in sorted(props))
             blocking_rules.append(f"||{domain}^$domain={exclusions}")
