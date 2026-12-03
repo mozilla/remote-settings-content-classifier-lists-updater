@@ -7,18 +7,19 @@ from rs_cc_lists_updater.transform import disconnect_to_abp
 AMAZON = {"Amazon": {"properties": ["amazon.com"], "resources": ["ssl-images-amazon.com"]}}
 
 
-def _run(tmp_path, trackers, entities):
+def _run(tmp_path, trackers, entities=None, options=None):
     blocklist = tmp_path / "blocklist.json"
     blocklist.write_text(
         json.dumps(
             {"categories": {"Analytics": [{"Co": {"https://co.example/": trackers}}]}}
         )
     )
-    entitylist = tmp_path / "entitylist.json"
-    entitylist.write_text(json.dumps({"entities": entities}))
-    out = disconnect_to_abp(
-        {"blocklist": str(blocklist), "entitylist": str(entitylist)}, str(tmp_path)
-    )
+    sources = {"blocklist": str(blocklist)}
+    if entities is not None:
+        entitylist = tmp_path / "entitylist.json"
+        entitylist.write_text(json.dumps({"entities": entities}))
+        sources["entitylist"] = str(entitylist)
+    out = disconnect_to_abp(sources, str(tmp_path), options)
     with open(out) as f:
         return [line for line in f.read().splitlines() if line.startswith("||")]
 
@@ -67,3 +68,26 @@ def test_lookalike_resource_does_not_match(tmp_path):
     assert _run(tmp_path, ["notssl-images-amazon.com"], AMAZON) == [
         "||notssl-images-amazon.com^"
     ]
+
+
+def test_test_lists_add_both_test_domains_per_list(tmp_path):
+    options = {"test_lists": ["ads-track-digest256", "social-track-digest256"]}
+    assert _run(tmp_path, ["ssl-images-amazon.com"], AMAZON, options) == [
+        "||ssl-images-amazon.com^$domain=~amazon.com",
+        "||ads-track-digest256.dummytracker.org^",
+        "||nightly-ads-track-digest256.dummytracker.org^",
+        "||social-track-digest256.dummytracker.org^",
+        "||nightly-social-track-digest256.dummytracker.org^",
+    ]
+
+
+def test_test_domains_survive_category_filter_without_entitylist(tmp_path):
+    options = {"categories": ["Email"], "test_lists": ["base-email-track-digest256"]}
+    assert _run(tmp_path, ["tracker.example"], options=options) == [
+        "||base-email-track-digest256.dummytracker.org^",
+        "||nightly-base-email-track-digest256.dummytracker.org^",
+    ]
+
+
+def test_no_test_domains_without_test_lists(tmp_path):
+    assert _run(tmp_path, ["tracker.example"]) == ["||tracker.example^"]

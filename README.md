@@ -82,6 +82,7 @@ For `disconnect` and `disconnect_records`, `transform_options` accepts:
 - `categories`: list of Disconnect category names to include. The listed categories are unioned. If omitted, all categories are included.
 - `intersect_categories`: list of Disconnect category names whose union is intersected with the `categories` union. Use this to restrict the result to domains that also belong to one of the intersected categories — e.g. `union(Advertising, Analytics, Social, Content) ∩ union(FingerprintingInvasive)`.
 - `title`: ABP header title for the generated list (default `Disconnect Tracking Protection`). The uploaded attachment's filename is derived from a slug of this title.
+- `test_lists`: list of shavar list names (e.g. `ads-track-digest256`). For each name, the output gets `||<name>.dummytracker.org^` and `||nightly-<name>.dummytracker.org^` in a separate `Test domains` section. Firefox tests load these hosts and expect them blocked, matching the test domains shavar adds to its lists. These rules ignore `categories` and `intersect_categories` and carry no entity exclusions.
 
 ```yaml
 transform_options:

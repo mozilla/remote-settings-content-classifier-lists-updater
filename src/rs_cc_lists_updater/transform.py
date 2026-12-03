@@ -11,6 +11,10 @@ from publicsuffixlist import PublicSuffixList
 # (see https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Match_patterns)
 _WEBEXT_MATCH_RE = re.compile(r"^[a-z*]+://([^/]+)(?:/.*)?$")
 
+# Mirrors shavar-list-creation's TEST_DOMAIN_TEMPLATE. Firefox tests load
+# these hosts and expect the named list to block them.
+TEST_DOMAIN_TEMPLATE = "%s.dummytracker.org"
+
 
 def _webext_host(pattern):
     """Extract the host from a WebExtension match pattern.
@@ -83,6 +87,9 @@ def disconnect_to_abp(sources, output_dir, options=None):
                 Social, Content) ∩ union(FingerprintingInvasive).
             "title": ABP header title (default "Disconnect Tracking Protection"). The output
                 filename is derived from a slug of this title.
+            "test_lists": list of shavar list names (e.g. ["ads-track-digest256"]). For each,
+                "||<name>.dummytracker.org^" and "||nightly-<name>.dummytracker.org^" are
+                emitted, regardless of categories and without entity exclusions.
 
     Returns:
         Path to the produced ABP-format text file.
@@ -146,6 +153,12 @@ def disconnect_to_abp(sources, output_dir, options=None):
         else:
             blocking_rules.append(f"||{domain}^")
 
+    # shavar-prod-lists master is shavar's nightly branch, hence "nightly-".
+    test_rules = []
+    for name in options.get("test_lists", []):
+        test_domain = TEST_DOMAIN_TEMPLATE % name
+        test_rules += [f"||{test_domain}^", f"||nightly-{test_domain}^"]
+
     # Write ABP-format output. The filename doubles as the uploaded
     # attachment's name, so derive it from the title.
     title = options.get("title", "Disconnect Tracking Protection")
@@ -161,8 +174,15 @@ def disconnect_to_abp(sources, output_dir, options=None):
         f.write("! --- Blocking rules ---\n")
         for rule in blocking_rules:
             f.write(rule + "\n")
+        if test_rules:
+            f.write("! --- Test domains ---\n")
+            for rule in test_rules:
+                f.write(rule + "\n")
 
-    print(f"  Transform produced {len(blocking_rules)} blocking rules")
+    print(
+        f"  Transform produced {len(blocking_rules)} blocking rules"
+        f" and {len(test_rules)} test domain rules"
+    )
     return output_path
 
 

@@ -22,6 +22,10 @@ lists:
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
     transform: "disconnect_to_abp"
     transform_options:
+      test_lists:
+        - ads-track-digest256
+        - analytics-track-digest256
+        - social-track-digest256
       categories:
         - Advertising
         - Analytics
@@ -36,6 +40,8 @@ lists:
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
     transform: "disconnect_to_abp"
     transform_options:
+      test_lists:
+        - content-track-digest256
       categories:
         - Content
 
@@ -48,6 +54,10 @@ lists:
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
     transform: "disconnect_to_abp"
     transform_options:
+      test_lists:
+        - social-tracking-protection-facebook-digest256
+        - social-tracking-protection-linkedin-digest256
+        - social-tracking-protection-twitter-digest256
       categories:
         - Facebook
         - Twitter
@@ -62,6 +72,8 @@ lists:
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
     transform: "disconnect_to_abp"
     transform_options:
+      test_lists:
+        - base-fingerprinting-track-digest256
       categories:
         - Advertising
         - Analytics
@@ -79,6 +91,8 @@ lists:
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
     transform: "disconnect_to_abp"
     transform_options:
+      test_lists:
+        - base-email-track-digest256
       categories:
         - Email
 
@@ -91,6 +105,8 @@ lists:
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/disconnect-entitylist.json"
     transform: "disconnect_to_abp"
     transform_options:
+      test_lists:
+        - base-cryptomining-track-digest256
       categories:
         - Cryptomining
 
@@ -101,6 +117,8 @@ lists:
         url: "https://raw.githubusercontent.com/mozilla-services/shavar-prod-lists/refs/heads/master/harmful-addon-protection-blacklist.json"
     transform: "disconnect_to_abp"
     transform_options:
+      test_lists:
+        - harmful-addon-block-digest256
       categories:
         - HarmfulAddonDomain
       title: "Harmful Addon Protection"
