@@ -4,12 +4,9 @@ remote_settings:
   collection: "content-classifier-lists"
 
 lists:
-  # - name: "easylist"
-  #   type: abp
-  #   url: "https://easylist.to/easylist/easylist.txt"
-  # - name: "easyprivacy"
-  #   type: abp
-  #   url: "https://easylist.to/easylist/easyprivacy.txt"
+  - name: "unwanted-content"
+    type: abp
+    url: "https://easylist.to/easylist/easylist.txt"
 
   - name: "disconnect-tracker-base"
     type: disconnect
